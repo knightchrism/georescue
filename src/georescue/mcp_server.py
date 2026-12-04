@@ -128,7 +128,7 @@ TABLE_DOCS = {"issues": "one row per detected issue in the latest run (check, se
               "cases": "overlap / containment case files with the PROPOSED verdict, confidence and ORB refs",
               "verdicts": "deed-checked case verdicts: deed traverse closure, IoU fit, acres (test results)",
               "deed_traverses": "COGO traverses rebuilt from deeds (EPSG:2236 vertices, calls)",
-              "runs": "pipeline run history (issues by check per run)", "glossary": "plain-English meaning of each check and site term"}
+              "runs": "pipeline run history (issues by check per run)", "glossary": "meaning of each check and site term"}
 
 
 # ---------- existing file tools ----------
@@ -270,7 +270,7 @@ def find_issues(check: str | None = None, severity: str | None = None, parcel_id
 @mcp.tool()
 @logged
 def explain_issue(check: str) -> dict:
-    """Plain-English explanation of an issue type or site term (e.g. 'sliver_polygon', 'closure', 'iou'), with the
+    """Explanation of an issue type or site term (e.g. 'sliver_polygon', 'closure', 'iou'), with the
     detection thresholds used, the automatic action and typical causes."""
     r = _execute("SELECT * FROM glossary WHERE term = ? OR lower(name) = lower(?)", [check, check])["rows"]
     if not r:

@@ -11,7 +11,7 @@ _LEG = [("#ff4d6d", "Contained parcel", "one lot drawn on top of a bigger one in
 
 INTRO = f"""<section class=plain id=start aria-labelledby=start-h>
 <div class=p-hero><div class=p-eyebrow>GeoKnight GIS · public demo · Duval County, Florida</div>
-<h1 id=start-h>GeoRescue scans public property maps for drawing mistakes and shows each one on a map, in plain English.</h1>
+<h1 id=start-h>GeoRescue scans public property maps for drawing mistakes and shows each one clearly on a map.</h1>
 <p class=p-lede>County parcel maps are the outlines of every property lot. Sometimes those outlines overlap, leave holes, or don't match the deed.
 GeoRescue checks every parcel in the county's public map automatically, flags what looks wrong, and explains why. Nothing is changed in any official record.</p>
 <div class=p-cta><a class="btn gold" href="#map-sec">Explore the map</a><a class="btn ghost" href="#how">How it works</a><a class="btn ghost" href="mailto:{CONTACT}?subject=GeoRescue%20question">Contact GeoKnight GIS</a></div>
