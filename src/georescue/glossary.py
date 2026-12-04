@@ -1,4 +1,4 @@
-"""Plain-English glossary of GeoRescue check names and site terms (rendered into site/glossary.html)."""
+"""Glossary of GeoRescue check names and site terms (rendered into site/glossary.html)."""
 import html
 from pathlib import Path
 
@@ -114,7 +114,7 @@ def html_body(colors, cfg_path="configs/duval_fl.yaml"):
                      f"<dt>How GeoRescue detects it</dt><dd>{how}</dd><dt>Automatic action</dt><dd>{action}</dd>"
                      f"<dt>Typical causes</dt><dd>{causes}</dd></dl></div>")
     terms = "".join(f"<dt id={k}>{E(n)}</dt><dd>{d}</dd>" for k, n, d in TERMS)
-    return ("<h2>Glossary</h2><div class='card disc'><b>Test demo — not authoritative.</b> Plain-English explanations of the automated "
+    return ("<h2>Glossary</h2><div class='card disc'><b>Test demo — not authoritative.</b> Clear explanations of the automated "
             "data quality tests on this site. These are test results and proposals, not surveys, boundary determinations or legal advice. "
             "Thresholds below are read from the Duval config at publish time.</div>"
             f"<h2>Issue types</h2><p>{toc}</p>{''.join(items)}<h2>Terms used on this site</h2><div class=card><dl>{terms}</dl></div>")
