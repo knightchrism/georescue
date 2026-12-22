@@ -81,7 +81,7 @@ def page(title, body, depth=0, head="", desc="Evidence-based parcel overlap reso
 <meta property=og:title content="GeoRescue · {E(title)}"><meta property=og:description content="{E(desc)}"><meta property=og:image content="{SITE_URL}assets/og.png">
 <meta property=og:type content=website><meta name=twitter:card content=summary_large_image><link rel=icon href="{up}assets/favicon.svg" type="image/svg+xml"><link rel=icon href="{up}assets/favicon.ico" sizes=any><link rel=apple-touch-icon href="{up}assets/apple-touch-icon.png"><meta property=og:image:width content=1200><meta property=og:image:height content=630>
 <link rel=stylesheet href="{up}assets/style.css">{THEME_JS}{head}</head><body>
-<header><a class=gkbrand href="https://knightchrism.github.io/">GeoKnight GIS</a><a class=brand href="{up}index.html">{LOGO.format(up=up)}<span class=wm>GeoRescue</span></a><nav><a href="{up}index.html#start">Start here</a><a href="{up}index.html">Dashboard</a><a href="{up}index.html#map-sec">Map</a><a href="{up}cases.html">Case files</a><a href="{up}history.html">Run history</a><a href="{up}glossary.html">Glossary</a><a href="{up}agent.html">Ask GeoRescue</a><a class=gkback href="https://knightchrism.github.io/">← Back to GeoKnight GIS</a></nav><button id=tt>☀ light</button></header><div class=banner role=note>{BANNER}</div>
+<header><a class=gkbrand href="https://knightchrism.github.io/">GeoKnight GIS</a><a class=brand href="{up}index.html">{LOGO.format(up=up)}<span class=wm>GeoRescue</span></a><nav><a href="{up}index.html#start">Start here</a><a href="{up}index.html">Dashboard</a><a href="{up}index.html#map-sec">Map</a><a href="{up}cases.html">Case files</a><a href="{up}history.html">Run history</a><a href="{up}glossary.html">Glossary</a><a href="{up}agent.html">Lookups</a><a class=gkback href="https://knightchrism.github.io/">← Back to GeoKnight GIS</a></nav><button id=tt>☀ light</button></header><div class=banner role=note>{BANNER}</div>
 <main>{body}</main><footer>{FOOT}<br>{DISCLAIMER}<br>Questions, corrections or removal requests: open an issue at <a href='{ISSUES_URL}'>{ISSUES_URL}</a> · <a href='{up}terms.html'>Terms of use</a> · <a href='{up}terms.html#sources'>Data sources</a> · <a href='https://knightchrism.github.io/'>Part of GeoKnight GIS</a></footer>{HOME_BTN if 'maplibregl.Map' in body else ''}</body></html>"""
 
 
@@ -355,8 +355,8 @@ if(k<n)raf=requestAnimationFrame(step);else document.getElementById('clo').inner
     (S / "terms.html").write_text(page("Terms of use", TERMS_HTML))
     from .glossary import html_body as _gloss
     (S / "glossary.html").write_text(page("Glossary", _gloss(COLORS)))
-    from .agent_page import body as _agent
-    (S / "agent.html").write_text(page("Ask GeoRescue", _agent()))
+    from .lookup_page import body as _lookups
+    (S / "agent.html").write_text(page("Results lookups", _lookups()))
     red = {}
     if redact_owners:
         red = _redact_site(S, L, verdicts, owner_key)

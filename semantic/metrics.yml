@@ -1,5 +1,5 @@
 # Governed metrics for the GeoRescue results store (pattern from knightchrism/census-pipeline, MIT).
-# WHY: an agent asking "how many overlaps?" should not invent SQL. Each metric pins one definition.
+# WHY: a lookup asking "how many overlaps?" should not invent SQL. Each metric pins one definition.
 # get_metric(name, group_by) builds SQL from this file only; caller input never becomes SQL text.
 version: 1
 default_caveats:

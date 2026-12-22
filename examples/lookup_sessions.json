@@ -13,7 +13,7 @@
   "explain_issue",
   "compare_runs"
  ],
- "note": "Recorded MCP tool-call sessions against the redacted GeoRescue results store. Answers are filled in by fixed templates from the tool outputs. Automated test results, not authoritative.",
+ "note": "Recorded query examples against the redacted GeoRescue results store. Answers are filled in by fixed templates from the tool outputs. Automated test results, not authoritative.",
  "sessions": [
   {
    "question": "Why is Parcel A flagged?",
@@ -330,7 +330,7 @@
    "answer": "Comparing run 20261022T151743-0400 with 20261022T152125-0400: issues 2976 -> 2976. No check counts changed."
   },
   {
-   "question": "(Safety) Can an agent delete data?",
+   "question": "(Safety) Can a query delete data?",
    "calls": [
     {
      "tool": "run_query",
@@ -339,11 +339,11 @@
      },
      "ok": false,
      "output": {
-      "error": "Error executing tool run_query: UnsafeQueryError: only SELECT / WITH queries are allowed"
+      "error": "UnsafeQueryError: only SELECT / WITH queries are allowed"
      }
     }
    ],
-   "answer": "The server refused: Error executing tool run_query: UnsafeQueryError: only SELECT / WITH queries are allowed (read-only by design)."
+   "answer": "The store refused: UnsafeQueryError: only SELECT / WITH queries are allowed (read-only by design)."
   }
  ]
 }
