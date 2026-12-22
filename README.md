@@ -13,11 +13,10 @@
   <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-00e5ff?style=flat-square&logo=python&logoColor=white">
   <img alt="GeoPandas" src="https://img.shields.io/badge/GeoPandas-Shapely-0b1220?style=flat-square">
   <img alt="DuckDB" src="https://img.shields.io/badge/DuckDB-results%20store-0b1220?style=flat-square&logo=duckdb">
-  <img alt="MCP" src="https://img.shields.io/badge/MCP-server-0b1220?style=flat-square">
   <a href="https://github.com/knightchrism/georescue/actions/workflows/pipeline.yml"><img alt="pipeline" src="https://img.shields.io/github/actions/workflow/status/knightchrism/georescue/pipeline.yml?style=flat-square&label=pipeline"></a>
 </p>
 
-<p align="center"><a href="https://knightchrism.github.io/georescue/"><b>Live demo &rarr;</b></a> &middot; <a href="https://knightchrism.github.io/georescue/agent.html">Ask GeoRescue (agent sessions)</a> &middot; <a href="https://knightchrism.github.io/georescue/glossary.html">Glossary</a></p>
+<p align="center"><a href="https://knightchrism.github.io/georescue/"><b>Live demo &rarr;</b></a> &middot; <a href="https://knightchrism.github.io/georescue/agent.html">Results lookups</a> &middot; <a href="https://knightchrism.github.io/georescue/glossary.html">Glossary</a></p>
 
 > **Status:** early prototype, work in progress.
 
@@ -31,11 +30,13 @@
 
 ## What it does
 
+GeoRescue is a geospatial QA/QC and automated data-validation toolkit for parcel layers. Reliable parcel geometry matters for emergency-response routing, dispatch maps, and field operations: overlapping lots, gaps, and invalid shapes make a public map harder to trust when time is short.
+
 - **Inspects** parcel layers (SHP / GPKG / GeoJSON) for invalid or empty geometry, duplicate IDs and geometries, CRS problems, out-of-bounds features, overlaps, slivers, gaps and attribute-rule violations (YAML rules, Pydantic-validated).
 - **Proposes repairs on a copy** &mdash; the source file is never modified; every proposed change is written to `changelog.csv` with before/after, reason and whether it was applied (an audit trail for review).
 - **Checks overlaps against the record**: appraiser legal descriptions, deed OCR, metes-and-bounds / COGO traverses and closure, compared back to the GIS fabric (`verify/`).
 - **Publishes** a static dashboard with per-case evidence pages, owner names redacted by default.
-- **Talks to agents** through an MCP server backed by a redacted DuckDB results store.
+- **Stores results** in a redacted DuckDB database for repeatable lookups, metrics and run-to-run comparison.
 
 ## Architecture
 
@@ -49,8 +50,7 @@ flowchart LR
   V --> P
   P --> S[Static site<br/>GitHub Pages]
   D --> L[load-db<br/>redacted DuckDB]
-  L --> M[georescue-mcp<br/>read-only tools · logs/mcp.log]
-  M --> AG[AI agent<br/>Claude · Cursor · ...]
+  L --> Q[results lookups<br/>read-only queries · metrics]
 ```
 
 ## Quickstart
@@ -65,15 +65,9 @@ uv run georescue repair  data.gpkg -c configs/columbia_fl.yaml -o out/
 
 On Windows, clone to a local folder such as `C:\dev\georescue` (keep projects out of OneDrive-synced folders).
 
-## AI / agent angle
-
-- `georescue-mcp` exposes inspection, repair-to-a-new-folder, guarded read-only SQL, governed metrics and case lookups to any MCP client (details below).
-- `scripts/mcp_demo.py` records real agent sessions; `agent_demo/` drives a visualization loop and saves before/after snapshots.
-- Agents get the redacted store only &mdash; never owner names, never write access to source data.
-
 ## Tech stack
 
-Python 3.13 · uv · GeoPandas · Shapely · pyogrio · PyProj · DuckDB · Pydantic · Typer · Jinja2 · Streamlit + Folium · MCP Python SDK · MapLibre GL JS · GitHub Actions + Pages
+Python 3.13 · uv · GeoPandas · Shapely · pyogrio · PyProj · DuckDB · Pydantic · Typer · Jinja2 · Streamlit + Folium · MapLibre GL JS · GitHub Actions + Pages
 
 ## Core (V1)
 GIS data-quality & repair for parcel datasets. Load (SHP/GPKG/GeoJSON) → inspect → classify issues → propose repairs on a copy (every change logged) → export `corrected.gpkg`, `changelog.csv`, `issues.csv`, `diff.csv`, `summary.json`, `report.html`.
@@ -91,7 +85,7 @@ uv run georescue inspect data.gpkg -c configs/columbia_fl.yaml
 uv run georescue repair  data.gpkg -c configs/columbia_fl.yaml -o out/
 uv run georescue report  data.gpkg -c configs/columbia_fl.yaml -o out/
 uv run streamlit run app.py          # demo UI (docs/demo.png)
-uv run georescue-mcp                 # MCP stdio server: inspect_dataset, repair_dataset
+uv run georescue load-db             # redacted DuckDB results store
 PYTHONPATH=. uv run --extra verify pytest -q
 ```
 Real data: `uv run python scripts/fetch_columbia.py` (Columbia County FL LCParcels FeatureServer).
@@ -103,8 +97,8 @@ Gap detection uses holes in the unioned fabric (misses gaps open to the outside 
 
 | Step | Status |
 |---|---|
-| Inspect, classify, repair, change log, QA report | Automated (`georescue` CLI / MCP) |
-| RustGIS visualization loop | Automated (`agent_demo/run_demo.py`) |
+| Inspect, classify, repair, change log, QA report | Automated (`georescue` CLI) |
+| Before/after visualization snapshots | Automated (`viz_demo/run_demo.py`) |
 | Appraiser legal descriptions, PLSS corner tie (BLM CadNSDI) | Automated (`verify/`) |
 | **Fetching recorded deed images** (myfloridacounty.com ORI) | **Manual today**: portal sits behind a human-verification check |
 | Deed OCR, metes-and-bounds + curve parsing, COGO traverse, closure and GIS comparison | Automated (`verify/run_deeds.py`) |
@@ -149,14 +143,13 @@ such as conveyances or boundary determinations.
 
 Owner and person names are removed from the public site (`georescue publish` redacts by default; `--no-redact-owners` is for private local builds only).
 
-## Ask GeoRescue (MCP server)
+## Results store
 
-`georescue load-db` loads the latest run into a **redacted** DuckDB results store, `out/georescue.duckdb`. It holds the tables `issues`, `cases`, `verdicts`, `deed_traverses`, `runs` and `glossary`, and it never contains owner names. `georescue run` refreshes it automatically. The MCP server (`uv run --extra verify georescue-mcp`, stdio) exposes these tools:
-`inspect_dataset`, `repair_dataset` (writes a repaired copy into a new folder only), `list_tables`, `describe_table`, `run_query` (single SELECT/WITH, guard + row cap + 10 s timeout), `list_metrics`/`get_metric` (governed metrics in `semantic/metrics.yml`), `get_case`, `find_issues`, `explain_issue` and `compare_runs`. All calls are logged to `logs/mcp.log`.
+`georescue load-db` loads the latest run into a **redacted** DuckDB results store, `out/georescue.duckdb`. It holds the tables `issues`, `cases`, `verdicts`, `deed_traverses`, `runs` and `glossary`, and it never contains owner names. `georescue run` refreshes it automatically. Lookups are read-only: single SELECT/WITH queries, a row cap, a 10 s timeout, and governed metrics in `semantic/metrics.yml`.
 
-`scripts/mcp_demo.py` drives the server over stdio through realistic questions and records the real calls and outputs to `examples/agent_sessions.{json,md}`. The site's [Ask GeoRescue](https://knightchrism.github.io/georescue/agent.html) page renders those sessions. Each answer is filled in by a fixed template from the tool outputs. The page also has Claude Desktop / Cursor config snippets for running it yourself. These are recorded sessions and test results, not authoritative.
+`scripts/lookup_demo.py` records realistic questions and the real query outputs to `examples/lookup_sessions.{json,md}`. The site's [Results lookups](https://knightchrism.github.io/georescue/agent.html) page renders those examples. Each answer is filled in by a fixed template from the query outputs. These are recorded lookups and test results, not authoritative.
 
-The server structure, SQL guard, metrics layer, logging and demo are adapted from the author's own [census-pipeline](https://github.com/knightchrism/census-pipeline). GeoRescue keeps its existing MCP SDK (`mcp>=2.3`, `MCPServer`).
+The store structure, SQL guard, metrics layer, logging and demo are adapted from the author's own [census-pipeline](https://github.com/knightchrism/census-pipeline).
 
 ## Glossary
 

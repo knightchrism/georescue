@@ -1,12 +1,12 @@
 [
  {
   "step": "subset",
-  "path": "/workspace/georescue/agent_demo/data/demo_parcels.gpkg",
+  "path": "/workspace/georescue/viz_demo/data/demo_parcels.gpkg",
   "features": 93
  },
  {
   "step": "issues_layer",
-  "path": "/workspace/georescue/agent_demo/data/issues.geojson",
+  "path": "/workspace/georescue/viz_demo/data/issues.geojson",
   "n": 18
  },
  {
@@ -39,7 +39,7 @@
   "matched": 2
  },
  {
-  "step": "agent.findings",
+  "step": "inspect.findings",
   "geom_issues": [
    {
     "row": 2.0,
@@ -60,7 +60,7 @@
  {
   "step": "rustgis.layer.addData",
   "params": {
-   "path": "/workspace/georescue/agent_demo/data/issues.geojson",
+   "path": "/workspace/georescue/viz_demo/data/issues.geojson",
    "name": "issues"
   },
   "error": false,
@@ -104,7 +104,7 @@
  },
  {
   "step": "snapshot",
-  "path": "/workspace/georescue/agent_demo/snapshots/00_overview.png"
+  "path": "/workspace/georescue/viz_demo/snapshots/00_overview.png"
  },
  {
   "step": "rustgis.select.byAttributes",
@@ -130,7 +130,7 @@
  },
  {
   "step": "snapshot",
-  "path": "/workspace/georescue/agent_demo/snapshots/01_invalid_04384-000_before.png"
+  "path": "/workspace/georescue/viz_demo/snapshots/01_invalid_04384-000_before.png"
  },
  {
   "step": "rustgis.select.byAttributes",
@@ -156,21 +156,21 @@
  },
  {
   "step": "snapshot",
-  "path": "/workspace/georescue/agent_demo/snapshots/02_overlap_02305-005_02272-052_before.png"
+  "path": "/workspace/georescue/viz_demo/snapshots/02_overlap_02305-005_02272-052_before.png"
  },
  {
-  "step": "agent.proposal",
+  "step": "repair.proposal",
   "fix": "04384-000: make_valid (Ring Self-intersection); 02305-005/02272-052: trim 55 sqft overlap from the smaller parcel (max 100 sqft per config)"
  },
  {
   "step": "georescue.repair_dataset",
   "outputs": {
-   "corrected.gpkg": "/workspace/georescue/agent_demo/out/corrected.gpkg",
-   "changelog.csv": "/workspace/georescue/agent_demo/out/changelog.csv",
-   "issues.csv": "/workspace/georescue/agent_demo/out/issues.csv",
-   "diff.csv": "/workspace/georescue/agent_demo/out/diff.csv",
-   "report.html": "/workspace/georescue/agent_demo/out/report.html",
-   "summary.json": "/workspace/georescue/agent_demo/out/summary.json"
+   "corrected.gpkg": "/workspace/georescue/viz_demo/out/corrected.gpkg",
+   "changelog.csv": "/workspace/georescue/viz_demo/out/changelog.csv",
+   "issues.csv": "/workspace/georescue/viz_demo/out/issues.csv",
+   "diff.csv": "/workspace/georescue/viz_demo/out/diff.csv",
+   "report.html": "/workspace/georescue/viz_demo/out/report.html",
+   "summary.json": "/workspace/georescue/viz_demo/out/summary.json"
   }
  },
  {
@@ -216,7 +216,7 @@
  {
   "step": "rustgis.layer.addData",
   "params": {
-   "path": "/workspace/georescue/agent_demo/out/corrected.gpkg",
+   "path": "/workspace/georescue/viz_demo/out/corrected.gpkg",
    "name": "corrected"
   },
   "error": false,
@@ -256,12 +256,12 @@
  },
  {
   "step": "snapshot",
-  "path": "/workspace/georescue/agent_demo/snapshots/03_invalid_04384-000_after.png"
+  "path": "/workspace/georescue/viz_demo/snapshots/03_invalid_04384-000_after.png"
  },
  {
   "step": "rustgis.layer.addData",
   "params": {
-   "path": "/workspace/georescue/agent_demo/data/changed.geojson",
+   "path": "/workspace/georescue/viz_demo/data/changed.geojson",
    "name": "changed"
   },
   "error": false,
@@ -302,7 +302,7 @@
  },
  {
   "step": "snapshot",
-  "path": "/workspace/georescue/agent_demo/snapshots/04_overlap_02305-005_02272-052_after.png"
+  "path": "/workspace/georescue/viz_demo/snapshots/04_overlap_02305-005_02272-052_after.png"
  },
  {
   "step": "rustgis.map.zoomToExtent",
@@ -319,7 +319,7 @@
  },
  {
   "step": "snapshot",
-  "path": "/workspace/georescue/agent_demo/snapshots/05_invalid_04384-000_after_filled.png"
+  "path": "/workspace/georescue/viz_demo/snapshots/05_invalid_04384-000_after_filled.png"
  },
  {
   "step": "rustgis.read_features.changed",

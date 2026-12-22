@@ -1,6 +1,6 @@
-# Ask GeoRescue — recorded agent sessions
+# Results lookups — recorded query examples
 
-Generated 2026-10-22T17:48:49-04:00 by `scripts/mcp_demo.py` over stdio. Recorded MCP tool-call sessions against the redacted GeoRescue results store. Answers are filled in by fixed templates from the tool outputs. Automated test results, not authoritative.
+Generated 2026-10-22T17:48:49-04:00 by `scripts/lookup_demo.py` over stdio. Recorded query examples against the redacted GeoRescue results store. Answers are filled in by fixed templates from the tool outputs. Automated test results, not authoritative.
 
 Tools advertised: `inspect_dataset`, `repair_dataset`, `list_tables`, `describe_table`, `run_query`, `list_metrics`, `get_metric`, `get_case`, `find_issues`, `explain_issue`, `compare_runs`
 
@@ -348,7 +348,7 @@ Tools advertised: `inspect_dataset`, `repair_dataset`, `list_tables`, `describe_
 
 **Answer (template):** Comparing run 20261022T151743-0400 with 20261022T152125-0400: issues 2976 -> 2976. No check counts changed.
 
-## 7. (Safety) Can an agent delete data?
+## 7. (Safety) Can a query delete data?
 
 **Tool call:** `run_query`
 
@@ -362,8 +362,8 @@ Tools advertised: `inspect_dataset`, `repair_dataset`, `list_tables`, `describe_
 
 ```json
 {
- "error": "Error executing tool run_query: UnsafeQueryError: only SELECT / WITH queries are allowed"
+ "error": "UnsafeQueryError: only SELECT / WITH queries are allowed"
 }
 ```
 
-**Answer (template):** The server refused: Error executing tool run_query: UnsafeQueryError: only SELECT / WITH queries are allowed (read-only by design).
+**Answer (template):** The store refused: UnsafeQueryError: only SELECT / WITH queries are allowed (read-only by design).

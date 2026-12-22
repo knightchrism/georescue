@@ -1,15 +1,14 @@
-"""GeoRescue MCP server (stdio): inspect/repair parcel files and query the redacted results store.
+"""GeoRescue query helpers: inspect/repair parcel files and query the redacted results store.
 
-Run: uv run georescue-mcp   (after `georescue load-db`)
+Run: uv run georescue-query   (after `georescue load-db`)
 
-Tool layout and safety layers follow knightchrism/census-pipeline (census_mcp/server.py, MIT):
+Tool layout and safety layers follow knightchrism/census-pipeline (MIT):
   1. DuckDB opened read_only=True, enable_external_access=false
   2. run_query: one SELECT/WITH statement, DDL/DML and file/HTTP functions blocked
   3. row cap + timeout
-  4. every call logged to logs/mcp.log (never stdout: stdout is the MCP protocol channel)
+  4. every call logged to logs/query.log
 Everything is read-only except repair_dataset, which writes a repaired COPY into a new proposal folder and refuses
-to write into or over its input. Results are automated test results / proposals, not authoritative.
-Uses the same MCP SDK as the rest of GeoRescue (mcp>=2.3, MCPServer)."""
+to write into or over its input. Results are automated test results / proposals, not authoritative."""
 from __future__ import annotations
 
 import functools
@@ -22,29 +21,24 @@ import time
 from pathlib import Path
 
 import duckdb
-from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
-
 from . import pipeline
 from .metrics import MetricError, build_metric_sql, load_metrics
 
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = os.getenv("GEORESCUE_DUCKDB_PATH", str(ROOT / "out" / "georescue.duckdb"))
-LOG_PATH = Path(os.getenv("GEORESCUE_MCP_LOG", ROOT / "logs" / "mcp.log"))
-MAX_ROWS = int(os.getenv("GEORESCUE_MCP_MAX_ROWS", "500"))
-TIMEOUT_S = float(os.getenv("GEORESCUE_MCP_TIMEOUT_S", "10"))
+LOG_PATH = Path(os.getenv("GEORESCUE_QUERY_LOG", ROOT / "logs" / "query.log"))
+MAX_ROWS = int(os.getenv("GEORESCUE_QUERY_MAX_ROWS", "500"))
+TIMEOUT_S = float(os.getenv("GEORESCUE_QUERY_TIMEOUT_S", "10"))
 NOTE = "Automated, experimental data quality test result — a proposal, not a survey, boundary determination or legal advice."
 
 LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-log = logging.getLogger("georescue_mcp")
+log = logging.getLogger("georescue_query")
 log.setLevel(logging.INFO)
 if not log.handlers:
     _h = logging.FileHandler(LOG_PATH)
     _h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     log.addHandler(_h)
     log.propagate = False
-
-mcp = MCPServer("georescue")
 
 
 def logged(fn):
@@ -60,7 +54,7 @@ def logged(fn):
         except Exception as e:
             log.warning("tool=%s args=%s error=%s ms=%.0f", fn.__name__, json.dumps(kwargs, default=str), e, (time.perf_counter() - t0) * 1000)
             if isinstance(e, (ValueError, TimeoutError, FileNotFoundError)):
-                raise ToolError(f"{type(e).__name__}: {e}") from None  # show the agent why (guard / bad input)
+                raise ValueError(f"{type(e).__name__}: {e}") from None  # show the caller why (guard / bad input)
             raise
     return wrapper
 
@@ -132,7 +126,6 @@ TABLE_DOCS = {"issues": "one row per detected issue in the latest run (check, se
 
 
 # ---------- existing file tools ----------
-@mcp.tool()
 @logged
 def inspect_dataset(path: str, config_path: str | None = None, check: list[str] | None = None,
                     severity: list[str] | None = None, limit: int = 50, offset: int = 0,
@@ -155,7 +148,6 @@ def filter_issues(iss, summ, check=None, severity=None, limit=50, offset=0, incl
     return {"summary": summ, "matched": int(len(iss)), "offset": offset, "limit": limit, "issues": page.to_dict("records")}
 
 
-@mcp.tool()
 @logged
 def repair_dataset(path: str, out_dir: str, config_path: str | None = None) -> dict:
     """Write a repaired COPY of the dataset plus changelog into a NEW folder (a proposal output). Never modifies the
@@ -170,7 +162,6 @@ def repair_dataset(path: str, out_dir: str, config_path: str | None = None) -> d
 
 
 # ---------- results store (census-pipeline pattern) ----------
-@mcp.tool()
 @logged
 def list_tables() -> list[dict]:
     """List tables in the GeoRescue results store (latest run, owner names redacted)."""
@@ -178,7 +169,6 @@ def list_tables() -> list[dict]:
     return [{"table": r["table_name"], "description": TABLE_DOCS.get(r["table_name"], "")} for r in res["rows"]]
 
 
-@mcp.tool()
 @logged
 def describe_table(table: str) -> dict:
     """Columns and types of a results-store table, e.g. 'issues' or 'cases'."""
@@ -190,7 +180,6 @@ def describe_table(table: str) -> dict:
             "columns": [{"name": r["column_name"], "type": r["data_type"]} for r in res["rows"]]}
 
 
-@mcp.tool()
 @logged
 def run_query(sql: str, max_rows: int = 100) -> dict:
     """Run ONE read-only SELECT/WITH query on the results store. Capped (default 100, max 500 rows), 10 s timeout.
@@ -198,7 +187,6 @@ def run_query(sql: str, max_rows: int = 100) -> dict:
     return _execute(check_sql(sql), max_rows=max(1, min(int(max_rows), MAX_ROWS)))
 
 
-@mcp.tool()
 @logged
 def list_metrics() -> list[dict]:
     """List governed metrics (name, label, unit, description, allowed group_by)."""
@@ -207,7 +195,6 @@ def list_metrics() -> list[dict]:
             for k, m in spec["metrics"].items()]
 
 
-@mcp.tool()
 @logged
 def get_metric(name: str, group_by: str | None = None) -> dict:
     """Compute a governed metric from semantic/metrics.yml. Returns rows, the SQL used and caveats."""
@@ -226,7 +213,6 @@ def _norm_pid(s: str) -> str:
     return f"{d[:6]} {d[6:]}" if len(d) == 10 else (s or "").strip()
 
 
-@mcp.tool()
 @logged
 def get_case(case_id: str | None = None, parcel_id: str | None = None) -> dict:
     """One case file by case_id (e.g. '0015420010__0015315300') or by a parcel ID (e.g. '001542 0010'): the proposed
@@ -247,7 +233,6 @@ def get_case(case_id: str | None = None, parcel_id: str | None = None) -> dict:
     return {"case": case, "deed_check": v[0] if v else None, "issues": iss, "other_cases_for_parcel": len(c) - 1, "note": NOTE}
 
 
-@mcp.tool()
 @logged
 def find_issues(check: str | None = None, severity: str | None = None, parcel_id: str | None = None,
                 bbox: list[float] | None = None, limit: int = 20) -> dict:
@@ -267,7 +252,6 @@ def find_issues(check: str | None = None, severity: str | None = None, parcel_id
     return {"matched": total, **res}
 
 
-@mcp.tool()
 @logged
 def explain_issue(check: str) -> dict:
     """Explanation of an issue type or site term (e.g. 'sliver_polygon', 'closure', 'iou'), with the
@@ -281,7 +265,6 @@ def explain_issue(check: str) -> dict:
     return {**out, "glossary_url": f"https://knightchrism.github.io/georescue/glossary.html#{r[0]['term']}"}
 
 
-@mcp.tool()
 @logged
 def compare_runs(run_a: str | None = None, run_b: str | None = None) -> dict:
     """Compare issue counts by check between two runs (default: the two most recent in the runs table)."""
@@ -301,7 +284,8 @@ def compare_runs(run_a: str | None = None, run_b: str | None = None) -> dict:
 
 
 def main():
-    mcp.run()
+    """CLI helper: confirm the query helpers import and the results store path."""
+    print("GeoRescue query helpers ready. Load the store with `georescue load-db`, then call query_server functions.")
 
 
 if __name__ == "__main__":

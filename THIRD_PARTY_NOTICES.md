@@ -17,7 +17,6 @@ GeoRescue depends on the following open-source software. Each remains under its 
 | PyYAML | MIT | https://pyyaml.org |
 | Jinja2 | BSD-3-Clause | https://jinja.palletsprojects.com |
 | Typer | MIT | https://typer.tiangolo.com |
-| MCP Python SDK | MIT | https://github.com/modelcontextprotocol/python-sdk |
 | Streamlit | Apache-2.0 | https://streamlit.io |
 | Folium | MIT | https://github.com/python-visualization/folium |
 | streamlit-folium | MIT | https://github.com/randyzwitch/streamlit-folium |
@@ -33,7 +32,7 @@ GeoRescue depends on the following open-source software. Each remains under its 
 | PROJ (via PyProj) | MIT | https://proj.org |
 | Tesseract OCR | Apache-2.0 | https://github.com/tesseract-ocr/tesseract |
 | Poppler (pdftoppm) | GPL-2.0/GPL-3.0 | https://poppler.freedesktop.org |
-| RustGIS (optional, separate install, used via its MCP server) | Apache-2.0 | https://github.com/opengeos/RustGIS |
+| RustGIS (optional, separate install, used via its command-line tools) | Apache-2.0 | https://github.com/opengeos/RustGIS |
 
 Tesseract, Poppler, and RustGIS are invoked as external programs and are not bundled or redistributed.
 
@@ -58,7 +57,7 @@ No data files are included in this repository; scripts fetch them from the sourc
 | Duval Property Appraiser (paopropertysearch.coj.net) | Owner/legal/sales triage in `georescue run` | Public records; cached, low-rate HTTP lookups |
 | Exo 2 font (Natanael Gama), vendored in `brand/fonts/` (license: `brand/fonts/OFL.txt`), copied to `site/assets/fonts/` | Wordmark in site header | SIL Open Font License 1.1, https://github.com/googlefonts/Exo-2.0 |
 | GitHub Actions: actions/checkout, cache, upload-pages-artifact, deploy-pages; astral-sh/setup-uv | CI workflow | MIT |
-| knightchrism/census-pipeline (the author's own project) | MCP server pattern: SQL guard, row cap/timeout, logging, governed metrics YAML, stdio demo script (adapted in `src/georescue/mcp_server.py`, `metrics.py`, `scripts/mcp_demo.py`) | MIT, https://github.com/knightchrism/census-pipeline |
+| knightchrism/census-pipeline (the author's own project) | Query-service pattern: SQL guard, row cap/timeout, logging, governed metrics YAML, stdio demo script (adapted in `src/georescue/query_server.py`, `metrics.py`, `scripts/lookup_demo.py`) | MIT, https://github.com/knightchrism/census-pipeline |
 
 Public site note: COJ Duval orthoimagery (no published licence) is excluded from `site/` by default (`georescue publish --include-coj-imagery` to override locally).
 

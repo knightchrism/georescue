@@ -3,8 +3,8 @@ data/real/
 out/
 out_columbia.json
 __pycache__/
-agent_demo/data/
-agent_demo/out/
+viz_demo/data/
+viz_demo/out/
 data/
 out/
 *.pdf

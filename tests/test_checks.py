@@ -89,8 +89,8 @@ def test_pipeline_outputs(tmp_path):
     assert {"geometry", "attribute"} <= set(d.change)
 
 
-# --- MCP inspect filters ---
-from georescue.mcp_server import filter_issues
+# --- inspect filters ---
+from georescue.query_server import filter_issues
 
 def _iss():
     g = mk(base() + [dict(PID="C", ACRES=1.0, geometry=Polygon([(30,0),(40,10),(40,0),(30,10)])),

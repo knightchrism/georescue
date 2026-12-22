@@ -1,4 +1,4 @@
-"""Ask GeoRescue: SQL guard, DB redaction, each MCP tool, demo JSON (pattern from census-pipeline tests, MIT)."""
+"""Results lookups: SQL guard, DB redaction, each query helper, demo JSON (pattern from census-pipeline tests, MIT)."""
 import json
 import os
 from pathlib import Path
@@ -10,7 +10,7 @@ DB = Path("out/georescue.duckdb")
 
 @pytest.fixture(scope="module")
 def srv(tmp_path_factory):
-    import georescue.mcp_server as m
+    import georescue.query_server as m
     if not DB.exists():
         if not Path("out/latest/issues.csv").exists():
             pytest.skip("no run output to load")
@@ -24,13 +24,13 @@ def srv(tmp_path_factory):
                                  "select * from read_csv('/etc/passwd')", "attach 'x.db'", "copy issues to 'x.csv'",
                                  "with x as (select 1) insert into issues select 1", "pragma version", ""])
 def test_guard_blocks(sql):
-    from georescue.mcp_server import UnsafeQueryError, check_sql
+    from georescue.query_server import UnsafeQueryError, check_sql
     with pytest.raises(UnsafeQueryError):
         check_sql(sql)
 
 
 def test_guard_allows():
-    from georescue.mcp_server import check_sql
+    from georescue.query_server import check_sql
     assert check_sql("select \"check\", count(*) from issues where message like '%drop%' group by 1;")
     assert check_sql("with a as (select 1) select * from a")
 
@@ -92,6 +92,6 @@ def test_repair_never_overwrites_input(srv, tmp_path):
 
 
 def test_demo_sessions_exist():
-    d = json.loads(Path("examples/agent_sessions.json").read_text())
+    d = json.loads(Path("examples/lookup_sessions.json").read_text())
     assert len(d["sessions"]) >= 5 and all(s["calls"] and s["answer"] for s in d["sessions"])
     assert "recorded" in d["note"].lower() or "Recorded" in d["note"]

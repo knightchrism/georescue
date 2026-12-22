@@ -1,18 +1,13 @@
-"""Record 'Ask GeoRescue' agent sessions: launch the MCP server over stdio and call its tools exactly as an agent would.
+"""Record results-store lookup examples by calling the query helpers directly.
 
-Run: PYTHONPATH=. uv run --extra verify python scripts/mcp_demo.py   (after `georescue load-db`)
-Writes examples/agent_sessions.json + .md. Outputs are the real tool responses; each answer is filled in by a fixed
-template from those outputs (no model, no invented text). Pattern from knightchrism/census-pipeline scripts/mcp_demo.py (MIT)."""
+Run: PYTHONPATH=. uv run --extra verify python scripts/lookup_demo.py   (after `georescue load-db`)
+Writes examples/lookup_sessions.json + .md. Outputs are the real tool responses; each answer is filled in by a fixed
+template from those outputs (no invented text). Pattern from knightchrism/census-pipeline (MIT)."""
 from __future__ import annotations
 
-import asyncio
 import datetime as dt
 import json
-import sys
 from pathlib import Path
-
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
 
 ROOT = Path(__file__).resolve().parents[1]
 CASE = "0015420010__0015315300"
@@ -43,7 +38,7 @@ def _a_missing(o):
     m = next(r for r in o[0]["rows"] if r["check"] == "attribute_missing")
     owner = o[1]["rows"][0]["n"]
     return (f"{m['issues_by_check']} attribute_missing issues in the latest run; {owner} of them are an empty owner-name field "
-            f"(LNAMEOWNER). Names themselves are never exposed by this server.")
+            f"(LNAMEOWNER). Names themselves are never exposed by this store.")
 
 
 def _a_closure(o):
@@ -61,7 +56,7 @@ def _a_compare(o):
 
 
 def _a_safety(o):
-    return "The server refused: " + (o[0].get("error") or "no error?") + " (read-only by design)."
+    return "The store refused: " + (o[0].get("error") or "no error?") + " (read-only by design)."
 
 
 SESSIONS = [
@@ -75,55 +70,53 @@ SESSIONS = [
                                                 ], _a_missing),
     ("Show me the deed closure for the deed-checked cases", [("get_metric", {"name": "deed_closure_ratio", "group_by": "case_id"})], _a_closure),
     ("What changed since the last run?", [("compare_runs", {})], _a_compare),
-    ("(Safety) Can an agent delete data?", [("run_query", {"sql": "DROP TABLE cases"})], _a_safety),
+    ("(Safety) Can a query delete data?", [("run_query", {"sql": "DROP TABLE cases"})], _a_safety),
 ]
 
 
-def _data(result):
-    if result.is_error:
-        return {"error": " ".join(c.text for c in result.content if hasattr(c, "text"))}
-    if result.structured_content is not None:
-        d = result.structured_content
-        return d.get("result", d) if isinstance(d, dict) and set(d) == {"result"} else d
-    d = [json.loads(c.text) for c in result.content]
-    return d[0] if len(d) == 1 else d
+def _call(mod, tool, args):
+    fn = getattr(mod, tool)
+    try:
+        return True, fn(**args)
+    except Exception as e:  # noqa: BLE001
+        return False, {"error": f"{type(e).__name__}: {e}"}
 
 
-async def main() -> None:
-    params = StdioServerParameters(command=sys.executable, args=["-m", "georescue.mcp_server"], cwd=str(ROOT),
-                                   env={**__import__("os").environ, "PYTHONPATH": str(ROOT / "src") + ":" + str(ROOT)})
+def main() -> None:
+    import sys
+    sys.path.insert(0, str(ROOT / "src"))
+    sys.path.insert(0, str(ROOT))
+    from georescue import query_server as qs
+    tools = ["inspect_dataset", "repair_dataset", "list_tables", "describe_table", "run_query",
+             "list_metrics", "get_metric", "get_case", "find_issues", "explain_issue", "compare_runs"]
     sessions = []
-    async with stdio_client(params) as (r, w):
-        async with ClientSession(r, w) as s:
-            await s.initialize()
-            tools = [t.name for t in (await s.list_tools()).tools]
-            for q, calls, tmpl in SESSIONS:
-                outs, rec = [], []
-                for tool, args in calls:
-                    res = await s.call_tool(tool, args)
-                    d = _data(res); outs.append(d)
-                    rec.append({"tool": tool, "args": args, "ok": not res.is_error, "output": d})
-                    print(f"{tool}: {'error' if res.is_error else 'ok'}", file=sys.stderr)
-                try:
-                    ans = tmpl(outs)
-                except Exception as e:  # noqa: BLE001
-                    ans = f"(answer template failed: {e})"
-                sessions.append({"question": q, "calls": rec, "answer": ans})
+    for q, calls, tmpl in SESSIONS:
+        outs, rec = [], []
+        for tool, args in calls:
+            ok, d = _call(qs, tool, args)
+            outs.append(d)
+            rec.append({"tool": tool, "args": args, "ok": ok, "output": d})
+            print(f"{tool}: {'error' if not ok else 'ok'}")
+        try:
+            ans = tmpl(outs)
+        except Exception as e:  # noqa: BLE001
+            ans = f"(answer template failed: {e})"
+        sessions.append({"question": q, "calls": rec, "answer": ans})
     out = {"generated": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "tools": tools,
-           "note": "Recorded MCP tool-call sessions against the redacted GeoRescue results store. Answers are filled in "
+           "note": "Recorded query examples against the redacted GeoRescue results store. Answers are filled in "
                    "by fixed templates from the tool outputs. Automated test results, not authoritative.", "sessions": sessions}
     ex = ROOT / "examples"; ex.mkdir(exist_ok=True)
-    (ex / "agent_sessions.json").write_text(json.dumps(out, indent=1, default=str))
-    md = ["# Ask GeoRescue — recorded agent sessions\n", f"Generated {out['generated']} by `scripts/mcp_demo.py` over stdio. {out['note']}\n",
-          "Tools advertised: " + ", ".join(f"`{t}`" for t in tools) + "\n"]
+    (ex / "lookup_sessions.json").write_text(json.dumps(out, indent=1, default=str))
+    md = ["# Results lookups — recorded query examples\n", f"Generated {out['generated']} by `scripts/lookup_demo.py`. {out['note']}\n",
+          "Lookups: " + ", ".join(f"`{t}`" for t in tools) + "\n"]
     for i, se in enumerate(sessions, 1):
         md.append(f"## {i}. {se['question']}\n")
         for c in se["calls"]:
-            md += [f"**Tool call:** `{c['tool']}`\n", "```json\n" + json.dumps(c["args"], indent=1) + "\n```\n",
+            md += [f"**Lookup:** `{c['tool']}`\n", "```json\n" + json.dumps(c["args"], indent=1) + "\n```\n",
                    "**Output:**\n", "```json\n" + json.dumps(c["output"], indent=1, default=str)[:6000] + "\n```\n"]
         md.append(f"**Answer (template):** {se['answer']}\n")
-    (ex / "agent_sessions.md").write_text("\n".join(md))
+    (ex / "lookup_sessions.md").write_text("\n".join(md))
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()

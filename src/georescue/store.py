@@ -1,4 +1,4 @@
-"""Results store: load the latest GeoRescue run into DuckDB for the MCP server (`georescue load-db`).
+"""Results store: load the latest GeoRescue run into DuckDB (`georescue load-db`).
 
 Tables: issues, cases, verdicts, deed_traverses, runs, glossary. Owner/person names are REDACTED by default with the
 same Redactor as the public site (redact.py): name fields are dropped and names inside text become 'Owner of <pid>'.
